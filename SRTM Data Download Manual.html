@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRTM Data Download Manual</title>
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --border: #e2e6ea;
+    --accent: #1a6fc4;
+    --accent-light: #e8f0fb;
+    --text: #1c2432;
+    --muted: #5a6577;
+    --success: #1a7f4b;
+    --success-bg: #eaf7f0;
+    --warn: #9a5d00;
+    --warn-bg: #fff8e6;
+    --code-bg: #1e2535;
+    --code-text: #e8edf5;
+    --step-num: #1a6fc4;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #0d3b6e 0%, #1a6fc4 100%);
+    color: #fff;
+    padding: 40px 24px 32px;
+    text-align: center;
+  }
+  header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: .05em;
+    padding: 3px 12px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  header h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 700; margin-bottom: 8px; }
+  header p { font-size: 1rem; opacity: .85; max-width: 560px; margin: 0 auto; }
+
+  /* ── Layout ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 32px;
+  }
+  .toc h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+  .toc ol { padding-left: 18px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--accent); text-decoration: none; font-size: .93rem; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ── Info/warn boxes ── */
+  .box {
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-size: .93rem;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .box.info  { background: var(--accent-light); border-left: 4px solid var(--accent); }
+  .box.tip   { background: var(--success-bg);   border-left: 4px solid var(--success); }
+  .box.warn  { background: var(--warn-bg);       border-left: 4px solid #e9a000; }
+  .box .icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .box p { margin: 0; }
+
+  /* ── Step cards ── */
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    background: #fafbfc;
+  }
+  .step-num {
+    min-width: 32px; height: 32px;
+    background: var(--step-num);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .9rem;
+    flex-shrink: 0;
+  }
+  .step-header h2 { font-size: 1.05rem; font-weight: 600; }
+  .step-body { padding: 18px 22px; }
+  .step-body p { margin-bottom: 10px; }
+  .step-body p:last-child { margin-bottom: 0; }
+  .step-body ol, .step-body ul { padding-left: 20px; margin: 8px 0 10px; }
+  .step-body li { margin: 5px 0; }
+
+  /* ── Code blocks ── */
+  .code-block {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    margin: 14px 0;
+    overflow: hidden;
+    font-size: .84rem;
+  }
+  .code-label {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.55);
+    font-size: .75rem;
+    padding: 5px 14px;
+    letter-spacing: .05em;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.12);
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-size: .72rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.22); }
+  pre { padding: 14px 16px; overflow-x: auto; white-space: pre; }
+  code { font-family: "Cascadia Code", "Fira Code", "Consolas", monospace; }
+  /* Syntax-ish highlighting */
+  .kw  { color: #c792ea; }
+  .str { color: #c3e88d; }
+  .cmt { color: #546e7a; font-style: italic; }
+  .fn  { color: #82aaff; }
+  .num { color: #f78c6c; }
+
+  /* ── Inline code ── */
+  code.inline {
+    background: #edf0f5;
+    color: #2c3e50;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: .88em;
+    font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+  }
+
+  /* ── Link ── */
+  a { color: var(--accent); }
+  a:hover { text-decoration: underline; }
+
+  /* ── Script section ── */
+  .script-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .script-section h2 {
+    font-size: 1.05rem; font-weight: 600;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    background: #fafbfc;
+  }
+  .script-section .body { padding: 18px 22px; }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist .check { color: var(--success); font-size: 1.1rem; flex-shrink: 0; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .82rem;
+    padding: 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NASA · SRTM · Earthdata</div>
+  <h1>SRTM 1 Arc-Second Elevation Data<br>Download Manual</h1>
+  <p>A complete, beginner-friendly guide to downloading SRTM DEM tiles for any region using Python and NASA Earthdata.</p>
+</header>
+
+<div class="container">
+
+  <!-- TOC -->
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#what">What is SRTM Data?</a></li>
+      <li><a href="#prereqs">Prerequisites</a></li>
+      <li><a href="#step1">Step 1 — Create a NASA Earthdata Account</a></li>
+      <li><a href="#step2">Step 2 — Authorize LP DAAC Data Access</a></li>
+      <li><a href="#step3">Step 3 — Install the earthaccess Library</a></li>
+      <li><a href="#step4">Step 4 — Prepare Your Working Folder</a></li>
+      <li><a href="#step5">Step 5 — Create the Download Script</a></li>
+      <li><a href="#step6">Step 6 — Run the Download</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+      <li><a href="#output">Understanding the Output Files</a></li>
+    </ol>
+  </nav>
+
+  <!-- WHAT IS SRTM -->
+  <section id="what" class="script-section">
+    <h2>What is SRTM Data?</h2>
+    <div class="body">
+      <p>The <strong>Shuttle Radar Topography Mission (SRTM)</strong> was a NASA space shuttle mission that produced the most complete high-resolution digital topographic database of Earth. It captured elevation data for nearly the entire globe between 60°N and 56°S latitude.</p>
+      <ul>
+        <li><strong>Dataset name:</strong> SRTMGL1 (SRTM 1 Arc-Second Global)</li>
+        <li><strong>Resolution:</strong> 1 arc-second (~30 metres per pixel)</li>
+        <li><strong>Format:</strong> HGT (height) files, one per 1°×1° tile</li>
+        <li><strong>Version:</strong> 003 (the latest, NASA-processed version)</li>
+        <li><strong>Cost:</strong> Free for everyone — no subscription needed</li>
+      </ul>
+      <div class="box info"><span class="icon">ℹ️</span><p>SRTM data is widely used for watershed analysis, flood modelling, terrain visualization, infrastructure planning, and GIS projects.</p></div>
+    </div>
+  </section>
+
+  <!-- PREREQS -->
+  <section id="prereqs" class="script-section">
+    <h2>Prerequisites</h2>
+    <div class="body">
+      <ul class="checklist">
+        <li><span class="check">✓</span><span><strong>Python 3.8 or newer</strong> — download from <a href="https://www.python.org/downloads/" target="_blank">python.org</a> or install <a href="https://www.anaconda.com/download" target="_blank">Anaconda</a>.</span></li>
+        <li><span class="check">✓</span><span><strong>pip</strong> — bundled with Python. Open a terminal and type <code class="inline">pip --version</code> to confirm.</span></li>
+        <li><span class="check">✓</span><span><strong>Internet connection</strong> — required during download (the data can be many gigabytes).</span></li>
+        <li><span class="check">✓</span><span><strong>Free disk space</strong> — roughly 1–2 GB per 10°×10° region at 1 arc-second resolution.</span></li>
+        <li><span class="check">✓</span><span><strong>NASA Earthdata account</strong> — free to create; covered in Step 1.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- STEP 1 -->
+  <div id="step1" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <h2>Create a NASA Earthdata Account</h2>
+    </div>
+    <div class="step-body">
+      <p>NASA Earthdata is the portal that hosts SRTM and thousands of other Earth-observation datasets. An account is required but completely free.</p>
+      <ol>
+        <li>Open your web browser and go to:<br>
+          <a href="https://urs.earthdata.nasa.gov/users/new" target="_blank">https://urs.earthdata.nasa.gov/users/new</a>
+        </li>
+        <li>Fill in the registration form:
+          <ul>
+            <li>Choose a <strong>username</strong> (lowercase letters and numbers, no spaces).</li>
+            <li>Enter your <strong>email address</strong> — a verification link will be sent here.</li>
+            <li>Set a <strong>password</strong> (at least 8 characters, with one uppercase and one number).</li>
+            <li>Fill in Country, Affiliation, and Study Area (can be "Research / GIS").</li>
+          </ul>
+        </li>
+        <li>Click <strong>Register for Earthdata Login</strong>.</li>
+        <li>Open your email inbox, find the message from Earthdata, and click the <strong>verification link</strong>.</li>
+      </ol>
+      <div class="box tip"><span class="icon">✅</span><p>Keep your username and password in a safe place. You will enter them once when you first run the download script, and they will be saved securely on your computer after that.</p></div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <h2>Authorize LP DAAC Data Access</h2>
+    </div>
+    <div class="step-body">
+      <p>SRTM data is hosted by the <strong>LP DAAC</strong> (Land Processes Distributed Active Archive Center). You must approve it once in your Earthdata account settings before downloads will work.</p>
+      <ol>
+        <li>Log in to: <a href="https://urs.earthdata.nasa.gov" target="_blank">https://urs.earthdata.nasa.gov</a></li>
+        <li>Click your <strong>username</strong> in the top-right corner.</li>
+        <li>Go to <strong>Applications → Authorized Apps</strong>.</li>
+        <li>Search for <strong>"LP DAAC"</strong> in the list.</li>
+        <li>Click <strong>Approve</strong> next to <em>LP DAAC Data Pool</em>.</li>
+      </ol>
+      <div class="box warn"><span class="icon">⚠️</span><p>Skipping this step will cause your download to fail with a 401 "Unauthorized" error. It only needs to be done once per account.</p></div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <h2>Install the earthaccess Library</h2>
+    </div>
+    <div class="step-body">
+      <p><strong>earthaccess</strong> is an official Python library maintained by NASA. It handles authentication, search, and downloading of Earthdata files automatically.</p>
+      <p>Open your terminal (Command Prompt, Anaconda Prompt, or PowerShell) and run:</p>
+      <div class="code-block">
+        <div class="code-label">TERMINAL / CMD<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>pip install earthaccess</code></pre>
+      </div>
+      <p>To verify the installation was successful:</p>
+      <div class="code-block">
+        <div class="code-label">TERMINAL / CMD<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>python -c "import earthaccess; print(earthaccess.__version__)"</code></pre>
+      </div>
+      <p>You should see a version number printed (e.g. <code class="inline">0.9.0</code>).</p>
+      <div class="box info"><span class="icon">ℹ️</span><p>If you use Anaconda, you can also run <code class="inline">conda install -c conda-forge earthaccess</code> instead of pip.</p></div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div id="step4" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <h2>Prepare Your Working Folder</h2>
+    </div>
+    <div class="step-body">
+      <p>Create a dedicated folder where the script and all downloaded files will live. Choose any location that has enough free disk space.</p>
+      <p><strong>On Windows:</strong></p>
+      <div class="code-block">
+        <div class="code-label">WINDOWS CMD<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>mkdir "C:\SRTM_Download"
+cd /d "C:\SRTM_Download"</code></pre>
+      </div>
+      <p><strong>On macOS / Linux:</strong></p>
+      <div class="code-block">
+        <div class="code-label">TERMINAL<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>mkdir ~/SRTM_Download
+cd ~/SRTM_Download</code></pre>
+      </div>
+      <div class="box tip"><span class="icon">💡</span><p>Avoid folder names with spaces or special characters. This prevents path-related errors when running Python scripts.</p></div>
+    </div>
+  </div>
+
+  <!-- STEP 5 — SCRIPT -->
+  <div id="step5" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <h2>Create the Download Script</h2>
+    </div>
+    <div class="step-body">
+      <p>Create a new file called <code class="inline">download_srtm.py</code> in your working folder and paste the script below into it. You can use any text editor — Notepad, VS Code, Notepad++, or IDLE.</p>
+
+      <p><strong>How to customize:</strong> The only part you need to change is the <code class="inline">BBOX</code> line — it sets the geographic area to download. Replace the four numbers with the coordinates of your region of interest.</p>
+
+      <div class="box info">
+        <span class="icon">🗺️</span>
+        <p><strong>Bounding box format:</strong> <code class="inline">(west_longitude, south_latitude, east_longitude, north_latitude)</code><br>
+        All values in decimal degrees. Use negative numbers for West longitudes and South latitudes.<br>
+        Example for India + surrounding region: <code class="inline">(68.0, 6.0, 98.0, 38.0)</code></p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-label">PYTHON — download_srtm.py<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code><span class="kw">import</span> glob
+<span class="kw">import</span> os
+<span class="kw">import</span> zipfile
+<span class="kw">import</span> earthaccess
+
+<span class="cmt"># ── Step 1: Log in to NASA Earthdata ──────────────────────────────────────────
+# The first time you run this, it will ask for your username and password.
+# After that, your credentials are saved and you won't need to type them again.</span>
+earthaccess.<span class="fn">login</span>(strategy=<span class="str">"interactive"</span>, persist=<span class="kw">True</span>)
+
+<span class="cmt"># ── Step 2: Set the region to download ───────────────────────────────────────
+# Format: (west_lon, south_lat, east_lon, north_lat)
+# Change these four values to match the area you need.</span>
+BBOX = (<span class="num">68.0</span>, <span class="num">6.0</span>, <span class="num">98.0</span>, <span class="num">38.0</span>)
+
+<span class="cmt"># ── Step 3: Set output folder names ──────────────────────────────────────────
+# srtm_zips  → downloaded ZIP files from NASA
+# srtm_hgt   → extracted .hgt elevation tiles (the final data)</span>
+ZIP_DIR = <span class="str">"srtm_zips"</span>
+HGT_DIR = <span class="str">"srtm_hgt"</span>
+os.<span class="fn">makedirs</span>(ZIP_DIR, exist_ok=<span class="kw">True</span>)
+os.<span class="fn">makedirs</span>(HGT_DIR, exist_ok=<span class="kw">True</span>)
+
+<span class="cmt"># ── Step 4: Search for matching tiles ────────────────────────────────────────</span>
+results = earthaccess.<span class="fn">search_data</span>(
+    short_name=<span class="str">"SRTMGL1"</span>,
+    version=<span class="str">"003"</span>,
+    bounding_box=BBOX,
+)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"Found </span>{<span class="fn">len</span>(results)}<span class="str"> tiles."</span>)
+
+<span class="cmt"># ── Step 5: Download all tiles ────────────────────────────────────────────────
+# Already-downloaded files are skipped automatically.</span>
+earthaccess.<span class="fn">download</span>(results, local_path=ZIP_DIR)
+
+<span class="cmt"># ── Step 6: Extract .hgt files from ZIPs ─────────────────────────────────────
+# Skips files that have already been extracted.</span>
+<span class="kw">for</span> zpath <span class="kw">in</span> glob.<span class="fn">glob</span>(os.path.<span class="fn">join</span>(ZIP_DIR, <span class="str">"*.zip"</span>)):
+    <span class="kw">with</span> zipfile.<span class="fn">ZipFile</span>(zpath, <span class="str">"r"</span>) <span class="kw">as</span> zf:
+        <span class="kw">for</span> member <span class="kw">in</span> zf.<span class="fn">namelist</span>():
+            <span class="kw">if not</span> os.path.<span class="fn">exists</span>(os.path.<span class="fn">join</span>(HGT_DIR, member)):
+                zf.<span class="fn">extract</span>(member, HGT_DIR)
+
+<span class="fn">print</span>(<span class="str">"All done! Your .hgt tiles are in the srtm_hgt folder."</span>)
+</code></pre>
+      </div>
+
+      <p><strong>To find bounding box coordinates for your region:</strong></p>
+      <ol>
+        <li>Go to <a href="https://bboxfinder.com" target="_blank">bboxfinder.com</a></li>
+        <li>Draw a rectangle over your area of interest on the map.</li>
+        <li>Copy the four coordinates shown at the bottom of the page.</li>
+        <li>Replace the numbers in the <code class="inline">BBOX</code> line of the script.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div id="step6" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <h2>Run the Download</h2>
+    </div>
+    <div class="step-body">
+      <p>Open your terminal, navigate to the folder where you saved <code class="inline">download_srtm.py</code>, and run:</p>
+      <div class="code-block">
+        <div class="code-label">TERMINAL / CMD<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code>python download_srtm.py</code></pre>
+      </div>
+      <p><strong>What happens next:</strong></p>
+      <ol>
+        <li>The script asks for your NASA Earthdata <strong>username</strong> and <strong>password</strong> (first run only).</li>
+        <li>It searches for all SRTM tiles that fall within your bounding box and prints the count.</li>
+        <li>It downloads each tile as a ZIP file into the <code class="inline">srtm_zips</code> folder.</li>
+        <li>It automatically extracts the <code class="inline">.hgt</code> elevation files into the <code class="inline">srtm_hgt</code> folder.</li>
+        <li>It prints <strong>"All done!"</strong> when finished.</li>
+      </ol>
+      <div class="box tip"><span class="icon">🔄</span><p><strong>Interrupted download?</strong> Just run <code class="inline">python download_srtm.py</code> again. The script automatically skips files that were already downloaded and extracted, so it resumes from where it stopped.</p></div>
+      <div class="box info"><span class="icon">⏱️</span><p>Download time depends on your internet speed and the number of tiles. A region covering ~1,000 tiles (e.g. all of South Asia) may take 30 minutes to several hours.</p></div>
+    </div>
+  </div>
+
+  <!-- TROUBLESHOOTING -->
+  <section id="troubleshoot" class="script-section">
+    <h2>Troubleshooting</h2>
+    <div class="body">
+      <p><strong>401 Unauthorized / Access Denied</strong></p>
+      <ul>
+        <li>Make sure you completed <a href="#step2">Step 2</a> and approved LP DAAC in your Earthdata account.</li>
+        <li>Try deleting the saved credentials file and logging in again: delete <code class="inline">~/.netrc</code> (Linux/Mac) or <code class="inline">%USERPROFILE%\.netrc</code> (Windows), then rerun the script.</li>
+      </ul>
+      <p style="margin-top:14px"><strong>ModuleNotFoundError: No module named 'earthaccess'</strong></p>
+      <ul>
+        <li>Run <code class="inline">pip install earthaccess</code> again. If you have multiple Python versions, use <code class="inline">python -m pip install earthaccess</code>.</li>
+      </ul>
+      <p style="margin-top:14px"><strong>0 tiles found</strong></p>
+      <ul>
+        <li>Double-check your bounding box values. The format is <code class="inline">(west, south, east, north)</code> — make sure west &lt; east and south &lt; north.</li>
+        <li>Ensure the values are decimal degrees, not degrees/minutes/seconds.</li>
+      </ul>
+      <p style="margin-top:14px"><strong>Download very slow or keeps stopping</strong></p>
+      <ul>
+        <li>This is normal for large regions. Just rerun the script — it will resume without re-downloading completed files.</li>
+        <li>If your connection is very unstable, consider splitting the region into smaller bounding boxes and running the script once per sub-region.</li>
+      </ul>
+      <p style="margin-top:14px"><strong>SSL Certificate Error</strong></p>
+      <ul>
+        <li>Update your Python and earthaccess: <code class="inline">pip install --upgrade earthaccess certifi</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- OUTPUT FILES -->
+  <section id="output" class="script-section">
+    <h2>Understanding the Output Files</h2>
+    <div class="body">
+      <p>After the script finishes, your working folder will contain two sub-folders:</p>
+      <ul>
+        <li><code class="inline">srtm_zips/</code> — the original ZIP archives from NASA. You can delete these after extraction to save space.</li>
+        <li><code class="inline">srtm_hgt/</code> — the extracted <code class="inline">.hgt</code> elevation tiles. <strong>These are the files you will use in your GIS software.</strong></li>
+      </ul>
+      <p style="margin-top:14px"><strong>File naming convention:</strong> Each tile is named after its lower-left corner. For example, <code class="inline">N18E073.hgt</code> covers the area from 18°N–19°N and 73°E–74°E.</p>
+      <p style="margin-top:14px"><strong>Compatible software:</strong></p>
+      <ul>
+        <li><strong>QGIS</strong> — drag and drop the <code class="inline">.hgt</code> files directly onto the map canvas.</li>
+        <li><strong>ArcGIS</strong> — add as a raster layer.</li>
+        <li><strong>Python (rasterio / GDAL)</strong> — open with <code class="inline">rasterio.open("N18E073.hgt")</code>.</li>
+        <li><strong>GRASS GIS, SAGA GIS, Global Mapper</strong> — all natively support HGT format.</li>
+      </ul>
+      <div class="box tip"><span class="icon">💡</span><p>To merge all your tiles into a single seamless DEM, use GDAL: <code class="inline">gdalbuildvrt merged.vrt srtm_hgt/*.hgt</code> followed by <code class="inline">gdal_translate merged.vrt merged.tif</code>.</p></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  SRTM data provided free of charge by NASA / USGS · LP DAAC · earthaccess library by NASA
+</footer>
+
+<script>
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  }).catch(() => {
+    btn.textContent = 'Error';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+}
+</script>
+</body>
+</html>
